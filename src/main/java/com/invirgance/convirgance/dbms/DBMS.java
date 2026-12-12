@@ -231,13 +231,9 @@ public class DBMS
         {
             if(connection != null)
             {
-                try
-                {
-                    connection.setAutoCommit(true);
-                    connection.endRequest();
-                    connection.close();
-                }
-                catch(SQLException ex) { ex.printStackTrace(); }
+                try { connection.setAutoCommit(true); } catch(Throwable t) { t.printStackTrace(); }
+                try { connection.endRequest(); } catch(Throwable t) { t.printStackTrace(); }
+                try { connection.close(); } catch(Throwable t) { t.printStackTrace(); }
             }
         }
     }
