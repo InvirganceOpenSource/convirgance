@@ -31,8 +31,8 @@ import java.sql.SQLException;
  * batching APIs for maximum performance.
  * <br><br>
  * Note that transaction atomicity may be violated in the case of large loads. By
- * default a commit is triggered every 1,000 records to prevent an overflow of
- * the transaction buffer. A failure after 1,000 records have been inserted may
+ * default a commit is triggered every 10,000 records to prevent an overflow of
+ * the transaction buffer. A failure after 10,000 records have been inserted may
  * leave the database in an inconsistent state and thus should be planned for.
  * 
  * @author jbanes
@@ -41,7 +41,7 @@ public class BatchOperation implements AtomicOperation
 {
     private Query query;
     private Iterable<JSONObject> records;
-    private int commit = Integer.parseInt(System.getProperty("convirgance.atomic.batch.size", "10000"));;
+    private int commit = Integer.parseInt(System.getProperty("convirgance.atomic.batch.size", "10000"));
 
     /**
      * Default constructor for BatchOperation. Initializes an empty
@@ -176,9 +176,9 @@ public class BatchOperation implements AtomicOperation
     /**
      * DO NOT CALL DIRECTLY. This is called by {@link DBMS} to executes the 
      * operation using the provided query for each record in the stream of data. 
-     * If the stream is larger than the auto commit threshold, the transaction 
-     * will be partially committed to prevent an overflow of the transaction 
-     * log.
+     * If the stream is larger than the auto commit threshold, the batch 
+     * will flushed to prevent an overflow of the transaction log. This may limit
+     * transactional safety depending on the database.
      * 
      * @param connection an active JDBC connection
      * @throws SQLException When an issue occurs while preparing the statement for the given records. Or while executing the batch operation.
@@ -203,7 +203,8 @@ public class BatchOperation implements AtomicOperation
             if(index%commit == 0) statement.executeBatch();
         }
         
-        statement.executeBatch();
+        if(index%commit != 0) statement.executeBatch();
+        
         statement.close();
     }
     

@@ -217,13 +217,9 @@ public class DBMS
             
             connection.commit();
         }
-        catch(Exception e)
+        catch(Throwable e)
         {
-            try
-            {
-                if(connection != null) connection.rollback();
-            }
-            catch(SQLException ex) { ex.printStackTrace(); }
+            try { if(connection != null) connection.rollback(); } catch(Throwable ex) { ex.printStackTrace(); }
             
             throw new ConvirganceException(e);
         }
