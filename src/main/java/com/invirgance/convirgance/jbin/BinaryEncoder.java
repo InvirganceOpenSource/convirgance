@@ -23,7 +23,6 @@ package com.invirgance.convirgance.jbin;
 
 import com.invirgance.convirgance.json.JSONArray;
 import com.invirgance.convirgance.json.JSONObject;
-import com.sun.org.apache.bcel.internal.generic.AALOAD;
 import java.io.DataOutput;
 import java.io.IOException;
 import java.math.BigDecimal;

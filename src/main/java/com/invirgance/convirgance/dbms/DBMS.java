@@ -151,9 +151,9 @@ public class DBMS
             @Override
             public Iterator<JSONObject> iterator()
             {
-                Connection connection;
-                PreparedStatement statement;
-                ResultSet set;
+                Connection connection = null;
+                PreparedStatement statement = null;
+                ResultSet set = null;
                 int index = 1;
 
                 try
@@ -177,6 +177,10 @@ public class DBMS
                 }
                 catch(SQLException e)
                 {
+                    try { if(set != null) set.close(); } catch(Throwable ex) { ex.printStackTrace(); }
+                    try { if(statement != null) statement.close(); } catch(Throwable ex) { ex.printStackTrace(); }
+                    try { if(connection != null) connection.close(); } catch(Throwable ex) { ex.printStackTrace(); }
+                    
                     throw new ConvirganceException(e);
                 }
             }
@@ -254,6 +258,8 @@ public class DBMS
             this.statement = statement;
             this.set = set;
             this.next = set.next();
+            
+            if(!next) close();
         }
 
         @Override
@@ -294,6 +300,8 @@ public class DBMS
             }
             catch(SQLException e)
             {
+                try { close(); } catch(Throwable ex) { ex.printStackTrace(); }
+                
                 throw new ConvirganceException(e);
             }
         }
