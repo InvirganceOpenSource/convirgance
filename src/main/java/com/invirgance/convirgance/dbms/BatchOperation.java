@@ -177,7 +177,7 @@ public class BatchOperation implements AtomicOperation
      * DO NOT CALL DIRECTLY. This is called by {@link DBMS} to executes the 
      * operation using the provided query for each record in the stream of data. 
      * If the stream is larger than the auto commit threshold, the batch 
-     * will flushed to prevent an overflow of the transaction log. This may limit
+     * will be flushed to prevent an overflow of the transaction log. This may limit
      * transactional safety depending on the database.
      * 
      * @param connection an active JDBC connection
