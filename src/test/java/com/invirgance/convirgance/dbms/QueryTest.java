@@ -281,4 +281,22 @@ public class QueryTest
         assertEquals(153, query.getMarkup()[2].getStart());
         assertEquals(3, query.getMarkup()[2].getLength());
     }
+    
+    @Test
+    public void testBackslashInjection()
+    {
+        String sql = "select * from table where value = :value";
+        Query query = new Query(sql);
+        
+        query.setBinding("value", "No backslash");
+        
+        assertEquals("select * from table where value = 'No backslash'", query.getDatabaseSQL());
+        assertEquals(0, query.getDatabaseBindings().length);
+        
+        query.setBinding("value", "With \\backslash");
+        
+        assertEquals("select * from table where value = ?", query.getDatabaseSQL());
+        assertEquals(1, query.getDatabaseBindings().length);
+        assertEquals("With \\backslash", query.getDatabaseBindings()[0]);
+    }
 }

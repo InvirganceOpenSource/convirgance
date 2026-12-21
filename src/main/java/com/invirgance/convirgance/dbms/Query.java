@@ -298,7 +298,7 @@ public class Query implements AtomicOperation
     private String encodeValue(Object value)
     {
         if(value == null) return "null";
-        if(value instanceof String && ((String)value).length() < 256) return encodeString((String)value);
+        if(value instanceof String && ((String)value).length() < 256 && ((String)value).indexOf('\\') < 0) return encodeString((String)value);
         if(value instanceof Number) return value.toString();
         if(value instanceof Boolean) return value.toString().toUpperCase();
         if(value instanceof java.sql.Date) return encodeDate((Date)value);
@@ -324,7 +324,7 @@ public class Query implements AtomicOperation
     private boolean isInjected(Object value)
     {
         if(value == null) return true;
-        if(value instanceof String && ((String)value).length() < 256) return true;
+        if(value instanceof String && ((String)value).length() < 256 && ((String)value).indexOf('\\') < 0) return true;
         if(value instanceof Number) return true;
         if(value instanceof Boolean) return true;
         if(value instanceof java.sql.Date) return true;
