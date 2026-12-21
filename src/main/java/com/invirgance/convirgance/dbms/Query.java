@@ -144,6 +144,48 @@ public class Query implements AtomicOperation
         throw new ConvirganceException("Unterminated string in sql starting at position " + start + " in sql: [" + sql + "]");
     }
     
+    private int countLineComment(int start)
+    {
+        char c;
+        
+        for(int i=start+1; i<sql.length(); i++)
+        {
+            c = sql.charAt(i);
+            
+            if(c == '\n')
+            {
+                markup.add(new Comment(sql.substring(start, i), start, (i-start)));
+                
+                return (i-start);
+            }
+        }
+        
+        markup.add(new Comment(sql.substring(start, sql.length()), start, (sql.length()-start)));
+
+        return (sql.length()-start);
+    }
+    
+    private int countMultiLineComment(int start)
+    {
+        char c;
+        
+        for(int i=start+1; i<sql.length(); i++)
+        {
+            c = sql.charAt(i);
+            
+            if(c == '*' && i < sql.length()-1 && sql.charAt(i+1) == '/')
+            {
+                i++;
+                
+                markup.add(new Comment(sql.substring(start, i+1), start, (i-start+1)));
+                
+                return (i-start+1);
+            }
+        }
+        
+        throw new ConvirganceException("Unterminated multiline comment in sql starting at position " + start + " in sql: [" + sql + "]");
+    }
+    
     private void parseParameters()
     {
         StringBuilder buffer = new StringBuilder();
@@ -179,6 +221,14 @@ public class Query implements AtomicOperation
             {
                 i++;
                 continue; // This is a cast like '12345'::int
+            }
+            else if(c == '-' && i < sql.length()-1 && sql.charAt(i+1) == '-')
+            {
+                i += countLineComment(i);
+            }
+            else if(c == '/' && i < sql.length()-1 && sql.charAt(i+1) == '*')
+            {
+                i += countMultiLineComment(i);
             }
             else if(c == ':' || Character.isLetterOrDigit(c))
             {
@@ -520,6 +570,38 @@ public class Query implements AtomicOperation
         public String toString()
         {
             return "Text[" + value + "," + getStart() + "," + getLength() + "]";
+        }
+    }
+    
+    /**
+     * Represents a comment identified in the SQL query. This handles comments
+     * starting with "--" and ending at the end of the line.
+     */
+    public static class Comment extends Markup
+    {
+        private String value;
+
+        private Comment(String value, int start, int length)
+        {
+            super(start, length);
+            
+            this.value = value;
+        }
+
+        /**
+         * Decodes the underlying string value
+         * 
+         * @return decoded string value
+         */
+        public String getValue()
+        {
+            return value;
+        }
+
+        @Override
+        public String toString()
+        {
+            return "Comment[" + value + "," + getStart() + "," + getLength() + "]";
         }
     }
     

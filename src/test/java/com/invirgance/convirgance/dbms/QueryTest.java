@@ -201,4 +201,84 @@ public class QueryTest
         
         assertEquals("select ('12345'::int) from TABLE", query.getDatabaseSQL());
     }
+    
+    @Test
+    public void testSingleLineCommentParsing()
+    {
+        String terminated = "-- Terminated Comment\n";
+        String unterminated = "-- Unterminated Comment";
+        String start = "-- Start Comment\nselect *\nfrom my_table";
+        String embedded = "select *\n -- Embedded Comment \nfrom my_table";
+        String end = "select *\nfrom my_table\n-- End Comment";
+        
+        Query terminatedQuery = new Query(terminated);
+        Query unterminatedQuery = new Query(unterminated);
+        Query startQuery = new Query(start);
+        Query embeddedQuery = new Query(embedded);
+        Query endQuery = new Query(end);
+        
+        assertEquals(1, terminatedQuery.getMarkup().length);
+        assertEquals(1, unterminatedQuery.getMarkup().length);
+        assertEquals(1, startQuery.getMarkup().length);
+        assertEquals(1, embeddedQuery.getMarkup().length);
+        assertEquals(1, endQuery.getMarkup().length);
+        
+        assertEquals("Comment[-- Terminated Comment,0,21]", terminatedQuery.getMarkup()[0].toString());
+        assertEquals("Comment[-- Unterminated Comment,0,23]", unterminatedQuery.getMarkup()[0].toString());
+        assertEquals("Comment[-- Start Comment,0,16]", startQuery.getMarkup()[0].toString());
+        assertEquals("Comment[-- Embedded Comment ,10,20]", embeddedQuery.getMarkup()[0].toString());
+        assertEquals("Comment[-- End Comment,23,14]", endQuery.getMarkup()[0].toString());
+    }
+    
+    @Test
+    public void testMultiLineCommentParsing()
+    {
+        String terminated = "/* Terminated Comment */\n";
+        String unterminated = "/* Unterminated Comment";
+        String start = "/* Start Comment */select *\nfrom my_table";
+        String embedded = "select */* Embedded Comment */from my_table";
+        String end = "select *\nfrom my_table\n/* End Comment */";
+        
+        Query terminatedQuery = new Query(terminated);
+        Query startQuery = new Query(start);
+        Query embeddedQuery = new Query(embedded);
+        Query endQuery = new Query(end);
+        
+        assertEquals(1, terminatedQuery.getMarkup().length);
+        assertEquals(1, startQuery.getMarkup().length);
+        assertEquals(1, embeddedQuery.getMarkup().length);
+        assertEquals(1, endQuery.getMarkup().length);
+        
+        assertEquals("Comment[/* Terminated Comment */,0,24]", terminatedQuery.getMarkup()[0].toString());
+        assertEquals("Comment[/* Start Comment */,0,19]", startQuery.getMarkup()[0].toString());
+        assertEquals("Comment[/* Embedded Comment */,8,22]", embeddedQuery.getMarkup()[0].toString());
+        assertEquals("Comment[/* End Comment */,23,17]", endQuery.getMarkup()[0].toString());
+
+        Exception exception = assertThrowsExactly(ConvirganceException.class, () -> new Query(unterminated));
+        
+        assertEquals("Unterminated multiline comment in sql starting at position 0 in sql: [/* Unterminated Comment]", exception.getMessage());
+    }
+    
+    @Test
+    public void testQuotesInComments()
+    {
+        String sql = "select test\n" +
+                     "-- Total bytes of every live page's current version (index/log and\n" +
+                     "-- untyped pages included, tombstones excluded).\n" +
+                     "from test t where t.id = :id\n";
+        
+        Query query = new Query(sql);
+        
+        assertEquals(3, query.getMarkup().length);
+        assertInstanceOf(Query.Comment.class, query.getMarkup()[0]);
+        assertInstanceOf(Query.Comment.class, query.getMarkup()[1]);
+        assertInstanceOf(Query.Parameter.class, query.getMarkup()[2]);
+        
+        assertEquals(12, query.getMarkup()[0].getStart());
+        assertEquals(66, query.getMarkup()[0].getLength());
+        assertEquals(79, query.getMarkup()[1].getStart());
+        assertEquals(48, query.getMarkup()[1].getLength());
+        assertEquals(153, query.getMarkup()[2].getStart());
+        assertEquals(3, query.getMarkup()[2].getLength());
+    }
 }
