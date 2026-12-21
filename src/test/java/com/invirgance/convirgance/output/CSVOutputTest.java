@@ -23,12 +23,17 @@
  */
 package com.invirgance.convirgance.output;
 
+import com.invirgance.convirgance.ConvirganceException;
+import com.invirgance.convirgance.dbms.Query;
 import com.invirgance.convirgance.input.CSVInput;
 import com.invirgance.convirgance.json.JSONArray;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.source.ByteArraySource;
 import com.invirgance.convirgance.target.ByteArrayTarget;
+import com.invirgance.convirgance.target.OutputStreamTarget;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -176,10 +181,10 @@ public class CSVOutputTest
     }
     
     /**
-     * Output only contains the provided header.
+     * Output only contains the provided column.
      */
     @Test
-    public void testCustomHeader() throws Exception
+    public void testCustomColumns() throws Exception
     {
         String test = "["
                 + "{\"name\":\"John\", \"age\":\"30\"},"
@@ -220,7 +225,7 @@ public class CSVOutputTest
      * Output contains the provided headers including ones that have no value.
      */
     @Test
-    public void testCustomHeaderExtra() throws Exception
+    public void testCustomColumnsExtra() throws Exception
     {
         String test = "["
                 + "{\"name\":\"John\", \"age\":\"30\"},"
@@ -255,13 +260,12 @@ public class CSVOutputTest
         assertTrue(jsonOutput.containsKey("accident"));
     }
     
-  
     
     /**
      * Make sure CSVOutput uses the provided headers.
      */
     @Test
-    public void testHeaderUseOnlyProvidedValues() throws Exception
+    public void testColumnsUseOnlyProvidedValues() throws Exception
     {
         String[] headers = new String[]{ "name" };
         String test = "["
@@ -277,7 +281,7 @@ public class CSVOutputTest
         CSVOutput output = new CSVOutput();           
         CSVInput tester = new CSVInput();
             
-        output.setHeaders(headers);
+        output.setColumns(headers);
         
         try(OutputCursor cursor = output.write(target))
         {
@@ -294,5 +298,60 @@ public class CSVOutputTest
         assertTrue(expected.equals(verify));                
     }
     
+    @Test
+    public void testCustomHeaders() throws Exception
+    {
+        String[] columns = new String[]{ "name" };
+        String[] headers = new String[]{ "The Name" };
+        String test = "["
+                + "{\"name\":\"John\", \"age\":\"30\"},"
+                + "{\"name\":\"Bob\", \"age\":\"30\", \"quote\":\"Welcome!\"}"
+                + "]";
+        JSONArray expected = new JSONArray("[{\"The Name\":\"John\"},{\"The Name\":\"Bob\"}]");
+        JSONArray verify = new JSONArray();
+        
+        ByteArraySource source;
+        ByteArrayTarget target = new ByteArrayTarget();   
+        
+        CSVOutput output = new CSVOutput();           
+        CSVInput tester = new CSVInput();
+            
+        output.setColumns(columns);
+        output.setHeaders(headers);
+        
+        try(OutputCursor cursor = output.write(target))
+        {
+            cursor.write(new JSONArray(test));
+        } 
+            
+        source = new ByteArraySource(target.getBytes());
+      
+        for (JSONObject item : tester.read(source))
+        {
+            verify.add(item);
+        }
+        
+        assertTrue(expected.equals(verify));  
+    }
+    
  
+    @Test
+    public void testMismatchedHeaders() throws Exception
+    {
+        String[] columns = {"key"};
+        String[] headers = {"Header 1", "Header 2"};
+        JSONObject record = new JSONObject("{\"key\":\"John\"}");
+        
+        CSVOutput output = new CSVOutput();
+        Exception exception = assertThrowsExactly(ConvirganceException.class, () -> new CSVOutput(columns, headers));
+        
+        assertEquals("2 headers mismatched with 1 columns when writing CSV.", exception.getMessage());
+        
+        output.setColumns(columns);
+        output.setHeaders(headers);
+        
+        exception = assertThrowsExactly(ConvirganceException.class, () -> output.write(new ByteArrayTarget(), new JSONArray<>(record)));
+        
+        assertEquals("com.invirgance.convirgance.ConvirganceException: 2 headers mismatched with 1 columns when writing CSV.", exception.getMessage());
+    }
 }

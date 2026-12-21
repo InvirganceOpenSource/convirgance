@@ -23,6 +23,7 @@
  */
 package com.invirgance.convirgance.output;
 
+import com.invirgance.convirgance.ConvirganceException;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.target.Target;
 import com.invirgance.convirgance.wiring.annotation.Wiring;
@@ -48,8 +49,8 @@ import java.nio.charset.Charset;
 @Wiring
 public class CSVOutput implements Output
 {
-
-    private String encoding = "UTF-8";
+    private String encoding;
+    private String[] columns; 
     private String[] headers;
 
     /**
@@ -59,28 +60,57 @@ public class CSVOutput implements Output
      */
     public CSVOutput()
     {
+        this(null, "UTF-8");
     }
 
     /**
      * Creates a new CSVOutput with the provided headers.
      *
-     * @param headers The columns to use when writing out CSV data
+     * @param columns The columns to use when writing out CSV data
      */
-    public CSVOutput(String... headers)
+    public CSVOutput(String... columns)
     {
-        this.headers = headers;
+        this(columns, "UTF-8");
     }
     
     /**
-     * Creates a new CSVOutput with the provided headers.
+     * Creates a new CSVOutput with the provided columns and headers.
      *
-     * @param headers The columns to use when writing out CSV data
+     * @param columns The columns to use when writing out CSV data
+     * @param headers The headers to use when writing out CSV data
+     */
+    public CSVOutput(String[] columns, String[] headers)
+    {
+        this(columns, headers, "UTF-8");
+    }
+    
+    /**
+     * Creates a new CSVOutput with the provided columns.
+     *
+     * @param columns The columns to use when writing out CSV data
      * @param encoding The character encoding to use for the output
      */
-    public CSVOutput(String[] headers, String encoding)
+    public CSVOutput(String[] columns, String encoding)
     {
+        this.columns = columns;
+        this.encoding = encoding;
+    }
+    
+    /**
+     * Creates a new CSVOutput with the provided columns and headers.
+     *
+     * @param columns The columns to use when writing out CSV data
+     * @param headers The headers to use when writing out CSV data
+     * @param encoding The character encoding to use for the output
+     */
+    public CSVOutput(String[] columns, String[] headers, String encoding)
+    {
+        this.columns = columns;
         this.headers = headers;
         this.encoding = encoding;
+        
+        if(headers.length != columns.length) throw new ConvirganceException(headers.length + " headers mismatched with " + columns.length + " columns when writing CSV.");
+        if(encoding == null) this.encoding = "UTF-8";
     }
 
     /**
@@ -105,13 +135,35 @@ public class CSVOutput implements Output
     }
 
     /**
-     * Set the headers to use when writing out CSV values
+     * Set the columns to use when writing out CSV values
      *
      * @param columns The column headers.
      */
-    public void setHeaders(String... columns)
+    public void setColumns(String... columns)
     {
-        this.headers = columns;
+        this.columns = columns;
+    }
+
+    /**
+     * Returns the current columns that will be used when writing CSV data. If
+     * columns were not explicitly set, they will be generated from the keys
+     * found in the first record when writing begins.
+     *
+     * @return The headers used for CSV output.
+     */
+    public String[] getColumns()
+    {
+        return this.columns;
+    }
+
+    /**
+     * Set the headers to use when writing out CSV values
+     *
+     * @param headers The column headers.
+     */
+    public void setHeaders(String... headers)
+    {
+        this.headers = headers;
     }
 
     /**
@@ -146,19 +198,20 @@ public class CSVOutput implements Output
     @Override
     public OutputCursor write(Target target)
     {
-        return new CSVOutputCursor(target, headers);
+        return new CSVOutputCursor(target, columns, headers);
     }
 
     private class CSVOutputCursor implements OutputCursor
     {
-
         private boolean initialized = false;
 
         private final PrintWriter out;
+        private String[] columns;
         private String[] headers;
 
-        public CSVOutputCursor(Target target, String[] headers)
+        public CSVOutputCursor(Target target, String[] columns, String[] headers)
         {
+            this.columns = columns;
             this.headers = headers;
             this.out = new PrintWriter(target.getOutputStream(), false, Charset.forName(encoding));
         }
@@ -182,17 +235,13 @@ public class CSVOutput implements Output
         {
             if (initialized) return;
 
-            if (headers == null)
-            {
-                headers = detectHeaders(firstRecord);
-                stringify(headers);
-            }
-            else
-            {
-                stringify(headers);
-            }
-            
+            if(columns == null) columns = detectHeaders(firstRecord);
+            if(headers == null) headers = columns;
+            if(headers.length != columns.length) throw new ConvirganceException(headers.length + " headers mismatched with " + columns.length + " columns when writing CSV.");
+
+            stringify(headers);
             out.print("\r\n");
+            
             initialized = true;
         }
 
@@ -205,12 +254,12 @@ public class CSVOutput implements Output
         {
             boolean first = true;
 
-            for (String header : columns)
+            for (String column : columns)
             {
                 if (!first) out.append(',');
 
                 first = false;
-                out.append(escapeAndQuoteValue(header));
+                out.append(escapeAndQuoteValue(column));
             }
         }
         
@@ -220,12 +269,12 @@ public class CSVOutput implements Output
             Object value;
             String processed;
 
-            for (String header : headers)
+            for (String column : columns)
             {
                 if (!first) out.append(',');
 
                 first = false;
-                value = record.get(header);
+                value = record.get(column);
 
                 processed = value == null ? "" : escapeAndQuoteValue(value.toString());
 
