@@ -22,6 +22,7 @@ SOFTWARE.
 package com.invirgance.convirgance.input;
 
 import com.invirgance.convirgance.CloseableIterator;
+import com.invirgance.convirgance.ConvirganceException;
 import com.invirgance.convirgance.json.JSONObject;
 import java.util.Collection;
 import java.util.stream.Stream;
@@ -39,6 +40,64 @@ public interface InputCursor<T> extends Iterable<T>
     @Override
     public CloseableIterator<T> iterator();
     
+    /**
+     * Opens the iterator, retrieves the first record, and automatically closes the stream.
+     * 
+     * @return the first record or null if no records
+     */
+    public default T first()
+    {
+        try(CloseableIterator<T> iterator = this.iterator())
+        {
+            if(!iterator.hasNext()) return null;
+            
+            return iterator.next();
+        }
+        catch(Exception e)
+        {
+            throw new ConvirganceException(e);
+        }
+    }
+    
+    /**
+     * Opens the iterator, iterates through the records, and returns the last value.
+     * 
+     * @return the last record or null if no records
+     */
+    public default T last()
+    {
+        T value = null;
+        
+        try(CloseableIterator<T> iterator = this.iterator())
+        {
+            while(!iterator.hasNext()) value = iterator.next();
+        }
+        catch(Exception e)
+        {
+            throw new ConvirganceException(e);
+        }
+        
+        return value;
+    }
+    
+    /**
+     * Returns true if the underlying stream contains records. Note that this 
+     * runs the underlying query or I/O operation, so only call this method if
+     * you have no intention of otherwise reading the data.
+     * 
+     * @return true if the underlying stream contains records
+     */
+    public default boolean hasRecords()
+    {
+        return (first() != null);
+    }
+    
+    /**
+     * Convert this Iterable<T> into a Java Stream<T> to perform Java Streams
+     * operatios on this data.
+     * 
+     * @return the data stream converted to a Stream<T>
+     */
     public default Stream<T> stream()
     {
         if(this instanceof Collection) return ((Collection<T>)this).stream();
