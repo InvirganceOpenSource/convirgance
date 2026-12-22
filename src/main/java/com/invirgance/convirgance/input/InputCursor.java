@@ -93,10 +93,10 @@ public interface InputCursor<T> extends Iterable<T>
     }
     
     /**
-     * Convert this Iterable<T> into a Java Stream<T> to perform Java Streams
-     * operatios on this data.
+     * Convert this <code>Iterable&lt;T&gt;</code> into a <code>Stream&lt;T&gt;</code>
+     * to perform Java Streams operations on this data.
      * 
-     * @return the data stream converted to a Stream<T>
+     * @return the data stream converted to a <code>Stream&lt;T&gt;</code>
      */
     public default Stream<T> stream()
     {
