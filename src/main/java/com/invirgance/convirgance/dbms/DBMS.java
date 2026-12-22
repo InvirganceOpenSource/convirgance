@@ -23,9 +23,9 @@ package com.invirgance.convirgance.dbms;
 
 import com.invirgance.convirgance.CloseableIterator;
 import com.invirgance.convirgance.ConvirganceException;
+import com.invirgance.convirgance.input.InputCursor;
 import com.invirgance.convirgance.json.JSONObject;
 import java.sql.*;
-import java.util.Iterator;
 import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -144,12 +144,12 @@ public class DBMS
      * results.
      *
      */
-    public Iterable<JSONObject> query(Query query) throws ConvirganceException
+    public InputCursor<JSONObject> query(Query query) throws ConvirganceException
     {
-        return new Iterable<JSONObject>() {
+        return new InputCursor<JSONObject>() {
 
             @Override
-            public Iterator<JSONObject> iterator()
+            public CloseableIterator<JSONObject> iterator()
             {
                 Connection connection = null;
                 PreparedStatement statement = null;

@@ -23,6 +23,8 @@
  */
 package com.invirgance.convirgance.transform.sets;
 
+import com.invirgance.convirgance.CloseableIterator;
+import com.invirgance.convirgance.input.InputCursor;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.transform.filter.CoerciveComparator;
 import java.util.ArrayList;
@@ -53,7 +55,7 @@ import java.util.List;
  * the behavior of this class is undefined.</p>
  * @author tadghh
  */
-public class ComplementIterable implements Iterable<JSONObject> 
+public class ComplementIterable implements InputCursor<JSONObject> 
 {
     private List<Iterable<JSONObject>> streams;
     private String[] keys;
@@ -89,12 +91,12 @@ public class ComplementIterable implements Iterable<JSONObject>
      * @return An iterator that contains the complement/unique records.
      */
     @Override
-    public Iterator<JSONObject> iterator() 
+    public CloseableIterator<JSONObject> iterator() 
     {
         return new ComplementIterator();
     }
 
-    private class ComplementIterator implements Iterator<JSONObject> 
+    private class ComplementIterator implements CloseableIterator<JSONObject> 
     {
         private final CoerciveComparator comparator = new CoerciveComparator();
         private final List<Iterator<JSONObject>> iterators = new ArrayList<>();
@@ -208,6 +210,18 @@ public class ComplementIterable implements Iterable<JSONObject>
             }
 
            return true;
+        }
+
+        @Override
+        public void close() throws Exception
+        {
+            for(Iterator iterator : iterators)
+            {
+                if(iterator instanceof CloseableIterator)
+                {
+                    ((CloseableIterator)iterator).close();
+                }
+            }
         }
     }
 }

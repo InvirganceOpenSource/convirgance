@@ -21,6 +21,8 @@ SOFTWARE.
  */
 package com.invirgance.convirgance.transform.sets;
 
+import com.invirgance.convirgance.CloseableIterator;
+import com.invirgance.convirgance.input.InputCursor;
 import com.invirgance.convirgance.json.JSONObject;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -35,7 +37,7 @@ import java.util.List;
  *
  * @author jbanes
  */
-public class UnionIterable implements Iterable<JSONObject>
+public class UnionIterable implements InputCursor<JSONObject>
 {
     private List<Iterable<JSONObject>> streams;
 
@@ -54,11 +56,11 @@ public class UnionIterable implements Iterable<JSONObject>
      * @return An iterator that contains the supplied streams
      */
     @Override
-    public Iterator<JSONObject> iterator()
+    public CloseableIterator<JSONObject> iterator()
     {
         final Iterable<JSONObject>[] streams = this.streams.toArray(Iterable[]::new);
         
-        return new Iterator<JSONObject>() {
+        return new CloseableIterator<JSONObject>() {
             
             private Iterator<JSONObject> iterator;
             private int index = 0;
@@ -83,6 +85,15 @@ public class UnionIterable implements Iterable<JSONObject>
                 }
                 
                 return iterator.next();
+            }
+
+            @Override
+            public void close() throws Exception
+            {
+                if(iterator instanceof CloseableIterator)
+                {
+                    ((CloseableIterator)iterator).close();
+                }
             }
         };
     }

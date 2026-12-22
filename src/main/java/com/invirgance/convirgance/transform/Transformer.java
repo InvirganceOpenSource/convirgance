@@ -21,7 +21,9 @@ SOFTWARE.
  */
 package com.invirgance.convirgance.transform;
 
+import com.invirgance.convirgance.CloseableIterator;
 import com.invirgance.convirgance.ConvirganceException;
+import com.invirgance.convirgance.input.InputCursor;
 import com.invirgance.convirgance.json.JSONObject;
 import java.util.Iterator;
 
@@ -67,14 +69,37 @@ public interface Transformer
      * @return An {@link Iterable} that will apply transformations to elements when iterated.
      * @throws ConvirganceException If an error occurs during transformation.
      */
-    public default Iterable<JSONObject> transform(final Iterable<JSONObject> iterable) throws ConvirganceException
-    {
-        return new Iterable<JSONObject>() {
+    public default InputCursor<JSONObject> transform(final Iterable<JSONObject> iterable) throws ConvirganceException
+    {   
+        return new InputCursor<JSONObject>() {
             
             @Override
-            public Iterator<JSONObject> iterator()
+            public CloseableIterator<JSONObject> iterator()
             {
-                return transform(iterable.iterator());
+                Iterator<JSONObject> iterator = transform(iterable.iterator());
+                
+                if(iterator instanceof CloseableIterator) return (CloseableIterator<JSONObject>) iterator;
+                
+                return new CloseableIterator<JSONObject>() {
+                    
+                    @Override
+                    public boolean hasNext()
+                    {
+                        return iterator.hasNext();
+                    }
+
+                    @Override
+                    public JSONObject next()
+                    {
+                        return iterator.next();
+                    }
+
+                    @Override
+                    public void close() throws Exception
+                    {
+                        // no op - parent lacks an explicit close method
+                    }
+                };
             }
         };
     }
@@ -90,6 +115,9 @@ public interface Transformer
      * <li>Throw NoSuchElementException if next() is called when hasNext() is false</li>
      * <li>Maintain consistent state between hasNext() and next() calls</li>
      * </ul>
+     * 
+     * It is strongly recommended that you return a CloseableIterator to allow the
+     * iterator to be properly cancelled.
      *
      * @param iterator The source iterator providing JSON objects to transform.
      * @return An iterator that applies transformations to elements as they are accessed.
