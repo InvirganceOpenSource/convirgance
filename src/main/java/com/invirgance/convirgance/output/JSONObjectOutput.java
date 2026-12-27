@@ -29,7 +29,10 @@ import com.invirgance.convirgance.target.Target;
 import com.invirgance.convirgance.wiring.annotation.Wiring;
 
 /**
- *
+ * Writes out a single JSONObject rather than writing out an array like 
+ * {@link JSONOutput}. Note that this output will fail with a {@link ConvirganceException}
+ * if the set being written contains more than one record. 
+ * 
  * @author jbanes
  */
 @Wiring
