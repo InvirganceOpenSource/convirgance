@@ -44,6 +44,8 @@ public class ByteArrayTarget implements Target
      */
     public byte[] getBytes()
     {
+        if(out == null) return new byte[0];
+        
         return out.toByteArray();
     }
     
